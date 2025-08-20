@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SISTEMA INTRANET OFICINA</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; margin: 0; background:#f6f7fb; }
+    header { background:#0b5ed7; color:#fff; padding:14px 20px; font-weight:700; }
+    .wrap { max-width:1100px; margin: 20px auto; padding: 0 16px; }
+
+    .tabs { display:flex; gap:8px; margin-bottom: 14px; }
+    .tab { padding:10px 14px; background:#e9eefc; border:1px solid #cfd6f6; border-radius:10px; cursor:pointer; font-weight:700; }
+    .tab.active { background:#0b5ed7; color:#fff; }
+
+    .card { background:#fff; border:1px solid #ddd; border-radius:10px; padding:16px; }
+    .row { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+    .row .full { grid-column: 1 / -1; }
+
+    label { font-size:12px; font-weight:bold; display:block; margin-bottom:4px; }
+    input, textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:6px; text-transform:uppercase; }
+    textarea { min-height:70px; }
+
+    .actions { margin-top:12px; display:flex; gap:10px; }
+    .btn { padding:8px 12px; border:none; border-radius:6px; font-weight:bold; cursor:pointer; }
+    .btn-primary { background:#0b5ed7; color:#fff; }
+    .btn-warning { background:#f59e0b; color:#fff; }
+    .btn-success { background:#16a34a; color:#fff; }
+    .btn-secondary { background:#e5e7eb; }
+
+    table { width:100%; border-collapse: collapse; margin-top:10px; }
+    th, td { border:1px solid #ddd; padding:8px; font-size:13px; text-transform:uppercase; }
+    th { background:#f3f4f6; }
+    .pill { padding:4px 8px; border-radius:10px; font-size:12px; }
+    .pill.green { background:#16a34a; color:#fff; }
+  </style>
+</head>
+<body>
+  <header>SISTEMA INTRANET OFICINA</header>
+  <div class="wrap">
+    <div class="tabs">
+      <div class="tab active" data-tab="entrada">ENTRADA</div>
+      <div class="tab" data-tab="aguardando">AGUARDANDO</div>
+      <div class="tab" data-tab="emandamento">EM ANDAMENTO</div>
+      <div class="tab" data-tab="finalizados">FINALIZADOS</div>
+    </div>
+
+    <!-- ENTRADA -->
+    <section id="tab-entrada" class="card">
+      <form id="formEntrada">
+        <div class="row">
+          <div><label>DATA E HORA</label><input name="DATA E HORA" type="datetime-local" required></div>
+          <div><label>NOME COMPLETO</label><input name="NOME COMPLETO" required></div>
+          <div><label>CPF</label><input name="CPF"></div>
+          <div><label>TELEFONE</label><input name="TELEFONE"></div>
+
+          <div><label>ENDERECO</label><input name="ENDERECO"></div>
+          <div><label>NUMERO</label><input name="NUMERO"></div>
+          <div><label>BAIRRO</label><input name="BAIRRO"></div>
+          <div><label>CIDADE</label><input name="CIDADE"></div>
+
+          <div><label>UF</label><input name="UF"></div>
+          <div><label>VEICULO</label><input name="VEICULO"></div>
+          <div><label>PLACA</label><input name="PLACA"></div>
+          <div><label>ANO/MODELO</label><input name="ANO/MODELO"></div>
+
+          <div><label>MOTOR</label><input name="MOTOR"></div>
+          <div><label>KM INICIAL</label><input name="KM INICIAL"></div>
+          <div><label>KM FINAL</label><input name="KM FINAL"></div>
+          <div><label>COTACAO</label><input name="COTACAO"></div>
+
+          <div class="full"><label>OBSERVACOES</label><textarea name="OBSERVACOES"></textarea></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">ENVIAR</button>
+          <span id="msgEntrada"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- AGUARDANDO -->
+    <section id="tab-aguardando" class="card" style="display:none">
+      <button class="btn btn-secondary" onclick="loadAguardando()">ATUALIZAR</button>
+      <table id="gridAguardando"><thead>
+        <tr><th>NOME</th><th>VEICULO</th><th>DATA</th><th>PLACA</th><th>ACOES</th></tr>
+      </thead><tbody></tbody></table>
+    </section>
+
+    <!-- EM ANDAMENTO -->
+    <section id="tab-emandamento" class="card" style="display:none">
+      <button class="btn btn-secondary" onclick="loadEmAndamento()">ATUALIZAR</button>
+      <table id="gridEmAndamento"><thead>
+        <tr><th>NOME</th><th>VEICULO</th><th>DATA</th><th>PLACA</th><th>KM FINAL</th><th>COTACAO</th><th>OBSERVACOES</th><th>ACOES</th></tr>
+      </thead><tbody></tbody></table>
+    </section>
+
+    <!-- FINALIZADOS -->
+    <section id="tab-finalizados" class="card" style="display:none">
+      <button class="btn btn-secondary" onclick="loadFinalizados()">ATUALIZAR</button>
+      <table id="gridFinalizados"><thead>
+        <tr><th>NOME</th><th>VEICULO</th><th>DATA</th><th>PLACA</th><th>KM INICIAL</th><th>KM FINAL</th><th>COTACAO</th><th>OBSERVACOES</th><th>NF</th><th>ACOES</th></tr>
+      </thead><tbody></tbody></table>
+    </section>
+  </div>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxZLHPAQRzRQUAPoxJ0pclBe455arrvKsKEFCWQOPsMYz8T0eyKUzOzJjHPpGEgSxnO/exec";
+
+    // troca de abas
+    document.querySelectorAll('.tab').forEach(t=>{
+      t.onclick = ()=>{
+        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+        document.querySelectorAll('section').forEach(s=>s.style.display='none');
+        document.getElementById("tab-"+t.dataset.tab).style.display='block';
+      }
+    });
+
+    // enviar formulario
+    document.getElementById("formEntrada").onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = {};
+      fd.forEach((v,k)=> data[k]=String(v).toUpperCase());
+      const r = await fetch(WEB_APP_URL+"?action=submit",{method:"POST",body:JSON.stringify(data)});
+      const j = await r.json();
+      document.getElementById("msgEntrada").innerText = j.ok?"REGISTRO SALVO":"ERRO";
+      if(j.ok) e.target.reset();
+    };
+
+    // carregar aguardando
+    async function loadAguardando(){
+      const r = await fetch(WEB_APP_URL+"?action=list&sheet=AGUARDANDO");
+      const j = await r.json();
+      const tbody=document.querySelector("#gridAguardando tbody");
+      tbody.innerHTML="";
+      j.items.forEach(it=>{
+        const tr=document.createElement("tr");
+        tr.innerHTML=`<td>${it['NOME COMPLETO']}</td><td>${it['VEICULO']}</td><td>${it['DATA E HORA']}</td><td>${it['PLACA']}</td>
+        <td><button class='btn btn-primary' onclick="move('${it.ID}','AGUARDANDO','EM ANDAMENTO')">AVANCAR</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // carregar em andamento
+    async function loadEmAndamento(){
+      const r = await fetch(WEB_APP_URL+"?action=list&sheet=EM%20ANDAMENTO");
+      const j = await r.json();
+      const tbody=document.querySelector("#gridEmAndamento tbody");
+      tbody.innerHTML="";
+      j.items.forEach(it=>{
+        const tr=document.createElement("tr");
+        tr.innerHTML=`<td>${it['NOME COMPLETO']}</td><td>${it['VEICULO']}</td><td>${it['DATA E HORA']}</td><td>${it['PLACA']}</td>
+        <td><input value="${it['KM FINAL']||''}" onchange="updateField('${it.ID}','KM FINAL',this.value)"></td>
+        <td><input value="${it['COTACAO']||''}" onchange="updateField('${it.ID}','COTACAO',this.value)"></td>
+        <td><input value="${it['OBSERVACOES']||''}" onchange="updateField('${it.ID}','OBSERVACOES',this.value)"></td>
+        <td><button class='btn btn-success' onclick="move('${it.ID}','EM ANDAMENTO','FINALIZADOS')">AVANCAR</button>
+            <button class='btn btn-warning' onclick="move('${it.ID}','EM ANDAMENTO','AGUARDANDO')">VOLTAR</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // carregar finalizados
+    async function loadFinalizados(){
+      const r = await fetch(WEB_APP_URL+"?action=list&sheet=FINALIZADOS");
+      const j = await r.json();
+      const tbody=document.querySelector("#gridFinalizados tbody");
+      tbody.innerHTML="";
+      j.items.forEach(it=>{
+        const nf = (it['NOTA FISCAL EMITIDA']==='SIM');
+        const tr=document.createElement("tr");
+        tr.innerHTML=`<td>${it['NOME COMPLETO']}</td><td>${it['VEICULO']}</td><td>${it['DATA E HORA']}</td><td>${it['PLACA']}</td>
+        <td>${it['KM INICIAL']}</td><td>${it['KM FINAL']}</td><td>${it['COTACAO']}</td><td>${it['OBSERVACOES']}</td>
+        <td><span class="pill ${nf?'green':''}">${nf?'SIM':'NAO'}</span></td>
+        <td><button class='btn ${nf?'btn-success':'btn-secondary'}' onclick="toggleNF('${it.ID}')">NOTA</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // funcoes auxiliares
+    async function move(id,from,to){
+      await fetch(WEB_APP_URL+"?action=move",{method:"POST",body:JSON.stringify({id,from,to})});
+      if(from==='AGUARDANDO') loadAguardando();
+      if(from==='EM ANDAMENTO') loadEmAndamento();
+    }
+
+    async function updateField(id,field,value){
+      await fetch(WEB_APP_URL+"?action=update",{method:"POST",body:JSON.stringify({id,[field]:value})});
+    }
+
+    async function toggleNF(id){
+      await fetch(WEB_APP_URL+"?action=togglenf",{method:"POST",body:JSON.stringify({id})});
+      loadFinalizados();
+    }
+  </script>
+</body>
+</html>
